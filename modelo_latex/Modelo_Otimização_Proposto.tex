@@ -1,0 +1,311 @@
+O modelo primeiro abate do plano de vendas os volumes já faturados
+no mês. Em seguida, utiliza os pedidos pendentes para realocar a
+demanda restante entre as semanas, de acordo com a semana de cada
+pedido. Essa realocação preserva o saldo mensal após o abatimento
+do faturamento e ajusta apenas sua distribuição semanal.
+
+\subsection{Hierarquia de correspondência}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}c X l@{}}
+    \toprule
+    \textbf{Prioridade} &
+    \textbf{Correspondência plano e pedidos em sistema} &
+    \textbf{Colunas usadas} \\
+    \midrule
+    1 & Mesmo emissor e mesmo SKU
+      & \texttt{emissor\_sk}, \texttt{sku\_sk} \\
+    2 & Mesmo emissor e mesmo grade
+      & \texttt{emissor\_sk}, \texttt{grade\_sk} \\
+    3 & Mesmo grupo de emissores e mesmo SKU
+      & \texttt{group\_emissor\_sk}, \texttt{sku\_sk} \\
+    4 & Mesmo grupo de emissores e mesmo grade
+      & \texttt{group\_emissor\_sk}, \texttt{grade\_sk} \\
+    \bottomrule
+\end{tabularx}
+\end{center}
+
+A mesma hierarquia se aplica ao faturamento e aos pedidos pendentes.
+Cada linha de faturamento ou de pedido pendente é comparada às linhas do
+plano de vendas do mesmo mês. Quando há correspondência, o par é
+classificado uma única vez, no \textbf{nível de maior prioridade}
+aplicável. Por exemplo, se as duas linhas têm o mesmo emissor e o mesmo
+SKU, o par é classificado no nível~1.
+
+
+\subsection{Modelo de Otimização: Faturados}
+
+\subsubsection{Índices}
+
+\begin{itemize}
+    \item $i \in I$: índice da linha de faturamento, sendo $I$ o conjunto
+    das linhas de faturamento.
+
+    \item $j \in J$: índice da linha do plano de vendas, sendo $J$ o
+    conjunto das linhas do plano.
+
+    \item $k \in K$: nível de prioridade da hierarquia de correspondência,
+    com $K = \{1,2,3,4\}$, sendo o nível~1 o de maior prioridade.
+
+    \item $\mathcal{A}_k \subseteq I \times J$: conjunto dos pares $(i,j)$
+    referentes ao mesmo mês cujo nível de correspondência de maior
+    prioridade é $k$. Cada par elegível pertence a um único conjunto
+    $\mathcal{A}_k$.
+    \item $\mathcal{A} = \bigcup_{k \in K} \mathcal{A}_k$: conjunto de
+    todos os pares elegíveis para abatimento.
+\end{itemize}
+
+
+
+\subsubsection{Variáveis de Decisão}
+
+\begin{itemize}
+    \item $x_{ij}$: volume faturado da linha $i$ utilizado para abater
+    a linha $j$ do plano de vendas.
+\end{itemize}
+
+
+
+\subsubsection{Parâmetros}
+
+\begin{itemize}
+    \item $F_i$: volume faturado na linha $i \in I$.
+
+    \item $P_j$: volume inicialmente previsto na linha $j \in J$
+    do plano de vendas.
+\end{itemize}
+
+
+
+
+\subsubsection{Função Objetivo}
+
+Seja $Z_k$ o volume total abatido no nível de prioridade $k$:
+\begin{equation}
+    Z_k = \sum_{(i,j) \in \mathcal{A}_k} x_{ij}
+    \qquad \forall k \in K.
+\end{equation}
+
+O objetivo é maximizar os volumes abatidos em ordem lexicográfica,
+seguindo a hierarquia de correspondência:
+\begin{equation}
+    \underset{\mathrm{lex}}{\max}\;
+    \left( Z_1, Z_2, Z_3, Z_4 \right).
+\end{equation}
+
+\subsubsection{Restrições}
+
+\begin{itemize}
+    \item \textbf{Limite de volume por linha de faturamento.}
+    O volume distribuído entre as linhas elegíveis do plano deve
+    respeitar o total faturado na linha $i$:
+    \begin{equation}
+        \sum_{j:\,(i,j) \in \mathcal{A}} x_{ij} \leq F_i
+        \qquad \forall i \in I.
+    \end{equation}
+
+    \item \textbf{Limite de abatimento por linha do plano.}
+    O volume total abatido da linha $j$ deve respeitar o volume
+    inicialmente previsto nessa linha:
+    \begin{equation}
+        \sum_{i:\,(i,j) \in \mathcal{A}} x_{ij} \leq P_j
+        \qquad \forall j \in J.
+    \end{equation}
+
+    \item \textbf{Não negatividade.}
+    \begin{equation}
+        x_{ij} \geq 0
+        \qquad \forall (i,j) \in \mathcal{A}.
+    \end{equation}
+\end{itemize}
+
+
+\subsection{Modelo de Otimização: Pendentes}
+
+Após a expansão semanal do plano e o abatimento dos faturados, o
+modelo redistribui o saldo do plano entre os períodos do mesmo mês
+para cobrir os pedidos pendentes. Cada pedido permanece na semana
+em que está previsto. O modelo decide qual linha do plano fornecerá
+o volume e de qual semana esse volume será retirado, respeitando a
+hierarquia.
+
+A otimização é realizada para um mês por vez. A demanda logística
+final deve respeitar dois limites: um para cada semana e outro para
+o mês completo.
+
+\subsubsection{Índices}
+
+\begin{itemize}
+    \item $i \in I$: combinação de emissor e SKU dos pedidos pendentes.
+
+    \item $j \in J$: combinação de emissor e SKU do plano de vendas.
+
+    \item $w \in W$: semana do pedido pendente no mês.
+
+    \item $t \in W$: semana de origem do volume do plano no mês.
+
+    \item $k \in K$: nível de prioridade da hierarquia de
+    correspondência, com $K = \{1,2,3,4\}$, sendo o nível 1
+    o de maior prioridade.
+
+    \item $A_k \subseteq I \times J$: conjunto dos pares $(i,j)$
+    cujo nível de correspondência de maior prioridade é $k$.
+    Cada par elegível pertence a um único conjunto $A_k$.
+
+    \item $A = \bigcup_{k \in K} A_k$: conjunto de todos os pares
+    elegíveis para alocação no mês.
+\end{itemize}
+
+\subsubsection{Variáveis de Decisão}
+
+\begin{itemize}
+    \item $x_{ijtw}$: volume do plano da combinação $j$, originalmente
+    previsto para a semana $t$, utilizado para cobrir o volume pendente
+    da combinação $i$ na semana $w$.
+\end{itemize}
+
+Quando $t=w$, o plano cobre o pedido na própria semana. Quando
+$t \neq w$, o volume é realocado da semana $t$ para a semana $w$.
+
+\subsubsection{Parâmetros}
+
+\begin{itemize}
+    \item $P_{jt}$: saldo do plano da combinação $j$ na semana $t$,
+    após a sazonalização e o abatimento dos faturados.
+
+    \item $D_{iw}$: volume de pedidos pendentes da combinação $i$
+    na semana $w$.
+\end{itemize}
+
+Para cada semana $w$, sejam $P_w$ e $D_w$ os volumes totais
+de plano e de pedidos pendentes, respectivamente:
+
+\begin{equation}
+    P_w = \sum_{j \in J} P_{jw},
+    \qquad
+    D_w = \sum_{i \in I} D_{iw}
+    \qquad \forall w \in W.
+\end{equation}
+
+O teto semanal $T_w$ e o teto mensal $T_M$ são calculados a partir
+desses volumes:
+
+\begin{align}
+    T_w &= \max\{P_w,D_w\}
+    && \forall w \in W, \\
+    T_M &= \max\left\{
+        \sum_{w \in W} P_w,\;
+        \sum_{w \in W} D_w
+    \right\}.
+\end{align}
+
+O teto mensal é calculado após a soma dos volumes de cada período.
+Assim, uma semana pode ceder saldo para outra mesmo quando a soma
+dos tetos semanais supera o teto mensal.
+
+\subsubsection{Função Objetivo}
+
+Seja $Z_k$ o volume total de pedidos pendentes coberto no nível
+de prioridade $k$:
+
+\begin{equation}
+    Z_k =
+    \sum_{(i,j) \in A_k}
+    \sum_{t \in W}
+    \sum_{w \in W}
+    x_{ijtw}
+    \qquad \forall k \in K.
+\end{equation}
+
+Como critério de desempate, seja $L$ o deslocamento total entre
+semanas, ponderado pelo volume realocado:
+
+\begin{equation}
+    L =
+    \sum_{(i,j) \in A}
+    \sum_{t \in W}
+    \sum_{w \in W}
+    |t-w|\,x_{ijtw}.
+\end{equation}
+
+O objetivo é maximizar a cobertura dos pendentes em ordem
+lexicográfica, seguindo os quatro níveis da hierarquia. Entre
+soluções com a mesma cobertura em todos os níveis, escolhe-se
+aquela que minimiza o deslocamento entre semanas:
+
+\begin{equation}
+    \max_{\mathrm{lex}}
+    \left( Z_1, Z_2, Z_3, Z_4, -L \right).
+\end{equation}
+
+\subsubsection{Restrições}
+
+\begin{itemize}
+    \item \textbf{Saldo disponível na semana de origem.}
+    O volume retirado da combinação $j$ na semana $t$ deve
+    respeitar o saldo disponível nessa linha do plano:
+    \begin{equation}
+        \sum_{i:\,(i,j) \in A}
+        \sum_{w \in W}
+        x_{ijtw}
+        \leq P_{jt}
+        \qquad \forall j \in J,\; t \in W.
+    \end{equation}
+
+    \item \textbf{Volume pendente na semana de destino.}
+    O volume do plano utilizado para cobrir a combinação $i$
+    na semana $w$ deve respeitar o volume pendente correspondente:
+    \begin{equation}
+        \sum_{j:\,(i,j) \in A}
+        \sum_{t \in W}
+        x_{ijtw}
+        \leq D_{iw}
+        \qquad \forall i \in I,\; w \in W.
+    \end{equation}
+
+    \item \textbf{Saldo do plano em aberto.}
+    Seja $R_{jt}$ o volume que permanece na combinação $j$ e na
+    semana de origem $t$ após a cobertura dos pendentes:
+    \begin{equation}
+        R_{jt}
+        =
+        P_{jt}
+        -
+        \sum_{i:\,(i,j) \in A}
+        \sum_{w \in W}
+        x_{ijtw}
+        \qquad \forall j \in J,\; t \in W.
+    \end{equation}
+
+    \item \textbf{Composição da demanda logística semanal.}
+    A demanda final $Q_w$ reúne todos os pedidos pendentes previstos
+    para a semana $w$ e o saldo do plano que permanece em aberto
+    nessa semana:
+    \begin{equation}
+        Q_w = D_w + \sum_{j \in J} R_{jw}
+        \qquad \forall w \in W.
+    \end{equation}
+
+    \item \textbf{Teto semanal.}
+    A demanda final de cada semana deve respeitar o maior valor
+    entre o plano e os pendentes daquele período:
+    \begin{equation}
+        Q_w \leq T_w
+        \qquad \forall w \in W.
+    \end{equation}
+
+    \item \textbf{Total mensal.}
+    A redistribuição preserva o saldo total do plano quando este
+    é suficiente para cobrir os pendentes. Quando os pendentes
+    superam o plano no mês, seu volume total determina a demanda
+    logística mensal:
+    \begin{equation}
+        \sum_{w \in W} Q_w = T_M.
+    \end{equation}
+
+    \item \textbf{Não negatividade.}
+    \begin{equation}
+        x_{ijtw} \geq 0
+        \qquad \forall (i,j) \in A,\; t,w \in W.
+    \end{equation}
+\end{itemize}
