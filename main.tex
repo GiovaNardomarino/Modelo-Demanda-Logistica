@@ -1,0 +1,69 @@
+\documentclass{article}
+\usepackage[alf]{abntex2cite}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{lipsum}
+\usepackage{lmodern}
+\usepackage{indentfirst}
+\usepackage{microtype}
+\usepackage{blindtext}
+\usepackage{amsmath}
+\usepackage{multicol}
+\usepackage{xfrac}
+\usepackage{lscape}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{fontenc}
+\usepackage{minted}
+\usepackage{listings}
+\usepackage[version=4]{mhchem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\DeclareCaptionFont{white}{\color{white}}
+\DeclareCaptionFormat{listing}{%
+  \parbox{\textwidth}{\colorbox{gray}{\parbox{\textwidth}{#1#2#3}}\vskip-4pt}}
+\captionsetup[lstlisting]{format=listing,labelfont=white,textfont=white}
+\renewcommand{\thesection}{\arabic{section}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx} % Required for inserting images
+
+\title{Modelo de Demanda Logistica}
+\author{Giovanni Neuboner Nardomarino}
+\date{Dezembro 2026}
+
+\begin{document}
+
+\maketitle
+
+O desafio foi estruturado em três etapas.
+
+\begin{enumerate}
+    \item \textbf{Sazonalização semanal da demanda.}
+    Na primeira etapa, foi desenvolvido um modelo de \textit{machine learning} com o algoritmo CatBoost para estimar, para cada combinação de emissor e SKU, a parcela do volume mensal prevista para cada semana. O modelo utilizou o histórico de faturamento para identificar os padrões de compra ao longo do mês e aplicá-los à distribuição semanal do plano de vendas.
+
+    \item \textbf{Alocação dos volumes faturados e pendentes.}
+    Na segunda etapa, foi desenvolvido um modelo de programação linear (\textit{Linear Programming}, LP) com o objetivo de maximizar a alocação dos volumes já faturados e dos volumes de pedidos pendentes ao plano de vendas. O resultado dessa alocação serviu de base para a composição da carteira de vendas dos mercados interno (MI) e externo (ME).
+
+    \item \textbf{Previsão da probabilidade de compra.}
+    A terceira etapa, ainda em fase de planejamento, prevê o desenvolvimento de um modelo de classificação para estimar a probabilidade de cada emissor comprar determinado SKU no mês. Essa previsão complementará a sazonalização semanal ao indicar quais itens do plano de vendas têm maior chance de se converter em compras no mês e quais tendem a permanecer em aberto, compondo o \textit{backlog}.
+\end{enumerate}
+
+Este documento apresenta a formulação matemática proposta para o modelo de otimização, a qual será implementada em Python por meio da biblioteca PuLP. O problema é formulado como um modelo de Programação Linear (LP) puro, sendo resolvido por algoritmos de otimização linear, como o método Simplex, disponibilizados pelo solver utilizado.
+
+\section{Modelo de Otimização Proposto}
+
+\input{Modelo_Otimização_Proposto}
+
+\end{document}
+
+
+\section{Modelo de Otimização Proposto}
+
+\input{Modelo_Otimização_Proposto}
+
+\end{document}
