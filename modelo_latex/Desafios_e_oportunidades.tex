@@ -1,0 +1,72 @@
+\section{Desafios futuros e oportunidades}
+
+A escolha das próximas melhorias depende da frequência dos casos que
+elas podem resolver e do volume envolvido. A tabela apresenta uma
+estimativa inicial do impacto, da prioridade e da complexidade de
+implementação e validação de cada proposta.
+
+\begin{center}
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.24}
+\newcommand{\prioridadealta}[1]{\textcolor{red!75!black}{$\bullet$}~#1}
+\newcommand{\prioridademedia}[1]{\textcolor{yellow!70!red!85!black}{$\bullet$}~#1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l l l@{}}
+    \toprule
+    \textbf{Melhoria} & \textbf{Impacto} & \textbf{Prioridade} & \textbf{Complexidade} \\
+    \midrule
+    Tratamento da inviabilidade dos Pendentes
+    & Muito alto & \prioridadealta{Crítica} & Média \\
+    Desempate dos Faturados considerando Pendentes
+    & Alto & \prioridadealta{Alta} & Média \\
+    Formalização da integração com CatBoost
+    & Alto & \prioridadealta{Alta} & Alta \\
+    Validação das chaves de correspondência
+    & Alto & \prioridadealta{Alta} & Baixa \\
+    Penalização assimétrica do deslocamento
+    & Médio & \prioridademedia{Média} & Média \\
+    Integração dos dois modelos em uma única LP
+    & \parbox[t]{6.5em}{Potencialmente\\alto} & \prioridademedia{Posterior} & Muito alta \\
+    \bottomrule
+\end{tabularx}
+\endgroup
+\end{center}
+
+\subsection{Critérios para priorizar as implementações}
+
+\textbf{Viabilidade dos Pendentes.}
+A formulação atual já trata a falta de cobertura com $U_{iw}$ e
+$R_{jt}$. Para volumes não negativos, $x_{ijtw}=0$, $U_{iw}=D_{iw}$
+e $R_{jt}=P_{jt}$ formam uma solução viável. A próxima etapa é
+verificar esses balanços na implementação, inclusive em meses sem
+pares elegíveis ou com saldo insuficiente.
+
+\textbf{Desempate dos Faturados.}
+Antes de otimizar, conte os pares $(i,j)$ com $F_i>0$ e $P_j>0$ em cada
+$\mathcal{A}_k$. Identifique origens com mais de um destino no mesmo
+nível e destinos disputados por várias origens. Conte o volume de cada
+origem uma única vez no mês. Essas alternativas apontam onde investigar
+empates. Para medir o ganho, fixe os quatro ótimos e teste se preservar
+saldo para pendentes do mesmo emissor e SKU melhora a cobertura exata.
+
+\textbf{Integração com CatBoost.}
+Para cada linha $j$, distribua $R_j$ pelas semanas abertas com pesos
+$\alpha_{jt}\geq 0$ de soma unitária, de modo que
+$P_{jt}=\alpha_{jt}R_j$. Defina uma regra para previsões ausentes e
+compare a distribuição com o realizado em meses encerrados.
+
+\textbf{Qualidade das chaves.}
+Verifique se emissor, grupo, SKU tratado e grade têm a mesma definição
+nas duas bases. Meça quantas linhas e toneladas ficam sem correspondência
+por ausência de cadastro ou por códigos inválidos.
+
+\textbf{Custo do deslocamento.}
+Avalie custos distintos para antecipar e postergar volumes. Substituir
+$|t-w|$ por um custo conhecido $c_{tw}$ mantém a linearidade e permite
+testar o efeito da direção da transferência.
+
+\textbf{Modelo integrado.}
+Compare a solução sequencial com uma única LP que preserve as prioridades
+dos Faturados. Priorize a integração se os ganhos de cobertura exata ou de
+redução do deslocamento justificarem o tempo de solução e a manutenção.
