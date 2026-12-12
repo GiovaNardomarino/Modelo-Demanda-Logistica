@@ -1,38 +1,14 @@
-\documentclass{article}
-\usepackage[alf]{abntex2cite}
+\documentclass[a4paper]{article}
 \usepackage[utf8]{inputenc}
-\usepackage{graphicx}
-\usepackage{amsmath}
-\usepackage{listings}
-\usepackage{url}
-\usepackage{lipsum}
+\usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{amsmath}
 \usepackage{indentfirst}
 \usepackage{microtype}
-\usepackage{blindtext}
-\usepackage{amsmath}
-\usepackage{multicol}
-\usepackage{xfrac}
-\usepackage{lscape}
-\usepackage{multirow}
-\usepackage{makecell}
-\usepackage{fontenc}
-\usepackage{minted}
-\usepackage{listings}
-\usepackage[version=4]{mhchem}
-\usepackage{xcolor}
-\usepackage{listings}
-\usepackage{caption}
-\DeclareCaptionFont{white}{\color{white}}
-\DeclareCaptionFormat{listing}{%
-  \parbox{\textwidth}{\colorbox{gray}{\parbox{\textwidth}{#1#2#3}}\vskip-4pt}}
-\captionsetup[lstlisting]{format=listing,labelfont=white,textfont=white}
-\renewcommand{\thesection}{\arabic{section}}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{graphicx} % Required for inserting images
 
-\title{Modelo de Demanda Logistica}
+\title{Modelo de Demanda Logística}
 \author{Giovanni Neuboner Nardomarino}
 \date{Dezembro 2026}
 
@@ -54,13 +30,6 @@ O desafio foi estruturado em três etapas.
 \end{enumerate}
 
 Este documento apresenta a formulação matemática proposta para o modelo de otimização, a qual será implementada em Python por meio da biblioteca PuLP. O problema é formulado como um modelo de Programação Linear (LP) puro, sendo resolvido por algoritmos de otimização linear, como o método Simplex, disponibilizados pelo solver utilizado.
-
-\section{Modelo de Otimização Proposto}
-
-\input{Modelo_Otimização_Proposto}
-
-\end{document}
-
 
 \section{Modelo de Otimização Proposto}
 

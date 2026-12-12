@@ -1,8 +1,7 @@
 O modelo primeiro abate do plano de vendas os volumes já faturados
-no mês. Em seguida, utiliza os pedidos pendentes para realocar a
-demanda restante entre as semanas, de acordo com a semana de cada
-pedido. Essa realocação preserva o saldo mensal após o abatimento
-do faturamento e ajusta apenas sua distribuição semanal.
+no mês. Em seguida, distribui o saldo do plano entre as semanas e
+o utiliza para cobrir os pedidos pendentes. A parcela de cada pedido
+que excede o saldo elegível constitui demanda incremental no mês.
 
 \subsection{Hierarquia de correspondência}
 
@@ -35,6 +34,11 @@ SKU, o par é classificado no nível~1.
 
 \subsection{Modelo de Otimização: Faturados}
 
+O modelo compara os volumes faturados com o plano do mesmo mês.
+Quando não há correspondência, todo o volume da linha faturada
+constitui acréscimo ao plano. Se o saldo elegível for insuficiente,
+apenas a parcela sem cobertura constitui acréscimo.
+
 \subsubsection{Índices}
 
 \begin{itemize}
@@ -55,16 +59,18 @@ SKU, o par é classificado no nível~1.
     todos os pares elegíveis para abatimento.
 \end{itemize}
 
-
-
 \subsubsection{Variáveis de Decisão}
 
 \begin{itemize}
     \item $x_{ij}$: volume faturado da linha $i$ utilizado para abater
     a linha $j$ do plano de vendas.
+
+    \item $U_i$: acréscimo da linha $i$, ou seja, a parcela já
+    faturada que não consumiu volume do plano.
+
+    \item $R_j$: saldo remanescente da linha $j$ do plano após o
+    abatimento dos faturados.
 \end{itemize}
-
-
 
 \subsubsection{Parâmetros}
 
@@ -74,9 +80,6 @@ SKU, o par é classificado no nível~1.
     \item $P_j$: volume inicialmente previsto na linha $j \in J$
     do plano de vendas.
 \end{itemize}
-
-
-
 
 \subsubsection{Função Objetivo}
 
@@ -96,42 +99,62 @@ seguindo a hierarquia de correspondência:
 \subsubsection{Restrições}
 
 \begin{itemize}
-    \item \textbf{Limite de volume por linha de faturamento.}
-    O volume distribuído entre as linhas elegíveis do plano deve
-    respeitar o total faturado na linha $i$:
+    \item \textbf{Balanço do faturamento.}
+    Cada linha faturada se divide entre o volume abatido do plano
+    e o acréscimo. Se não houver destino elegível, $U_i=F_i$.
     \begin{equation}
-        \sum_{j:\,(i,j) \in \mathcal{A}} x_{ij} \leq F_i
+        \label{eq:faturados-origem}
+        \sum_{j:\,(i,j) \in \mathcal{A}} x_{ij} + U_i = F_i
         \qquad \forall i \in I.
     \end{equation}
 
-    \item \textbf{Limite de abatimento por linha do plano.}
-    O volume total abatido da linha $j$ deve respeitar o volume
-    inicialmente previsto nessa linha:
+    \item \textbf{Balanço do plano de vendas.}
+    Cada linha do plano se divide entre o volume consumido pelo
+    faturamento e o saldo remanescente. Se não houver faturamento
+    elegível, $R_j=P_j$.
     \begin{equation}
-        \sum_{i:\,(i,j) \in \mathcal{A}} x_{ij} \leq P_j
+        \label{eq:faturados-destino}
+        \sum_{i:\,(i,j) \in \mathcal{A}} x_{ij} + R_j = P_j
         \qquad \forall j \in J.
     \end{equation}
 
     \item \textbf{Não negatividade.}
     \begin{equation}
-        x_{ij} \geq 0
-        \qquad \forall (i,j) \in \mathcal{A}.
+        \begin{aligned}
+            x_{ij} &\geq 0 && \forall (i,j) \in \mathcal{A}, \\
+            U_i    &\geq 0 && \forall i \in I, \\
+            R_j    &\geq 0 && \forall j \in J.
+        \end{aligned}
     \end{equation}
 \end{itemize}
 
+\subsubsection{Conferência mensal e saldo para os pendentes}
+
+O total já faturado mais o saldo remanescente corresponde ao plano
+inicial acrescido do faturamento sem cobertura. Essa identidade
+decorre dos balanços \eqref{eq:faturados-origem} e
+\eqref{eq:faturados-destino} para o mesmo mês.
+\begin{equation}
+    \sum_{i\in I} F_i + \sum_{j\in J} R_j
+    = \sum_{j\in J} P_j + \sum_{i\in I} U_i.
+\end{equation}
+
+Somente $R_j$ segue para a etapa de Pendentes. A distribuição semanal
+preserva esse saldo, de modo que $\sum_{t\in W}P_{jt}=R_j$ para cada
+linha $j$. O acréscimo $U_i$ já faz parte do faturamento realizado.
 
 \subsection{Modelo de Otimização: Pendentes}
 
-Após a expansão semanal do plano e o abatimento dos faturados, o
-modelo redistribui o saldo do plano entre os períodos do mesmo mês
-para cobrir os pedidos pendentes. Cada pedido permanece na semana
-em que está previsto. O modelo decide qual linha do plano fornecerá
-o volume e de qual semana esse volume será retirado, respeitando a
-hierarquia.
+A otimização considera um mês por vez. Cada pedido permanece na
+semana prevista. Para cobri-lo, o modelo pode utilizar o saldo de
+uma ou mais linhas elegíveis do plano, inclusive de outras semanas
+do mesmo mês, seguindo os quatro níveis de correspondência.
 
-A otimização é realizada para um mês por vez. A demanda logística
-final deve respeitar dois limites: um para cada semana e outro para
-o mês completo.
+Todo pedido integra a demanda logística. Se não houver linha
+elegível, o volume integral do pedido é incremental. Se o saldo
+elegível for insuficiente, apenas a parcela sem cobertura é
+incremental. O saldo do plano que não for utilizado permanece
+na semana de origem.
 
 \subsubsection{Índices}
 
@@ -140,7 +163,8 @@ o mês completo.
 
     \item $j \in J$: combinação de emissor e SKU do plano de vendas.
 
-    \item $w \in W$: semana do pedido pendente no mês.
+    \item $w \in W$: semana do pedido pendente. O conjunto $W$ contém
+    as semanas do mês numeradas em ordem cronológica.
 
     \item $t \in W$: semana de origem do volume do plano no mês.
 
@@ -162,6 +186,12 @@ o mês completo.
     \item $x_{ijtw}$: volume do plano da combinação $j$, originalmente
     previsto para a semana $t$, utilizado para cobrir o volume pendente
     da combinação $i$ na semana $w$.
+
+    \item $R_{jt}$: saldo da combinação $j$ que permanece em aberto
+    na semana de origem $t$ após a alocação dos pendentes.
+
+    \item $U_{iw}$: volume incremental da combinação $i$ na semana
+    $w$, correspondente à parcela do pedido sem cobertura no plano.
 \end{itemize}
 
 Quando $t=w$, o plano cobre o pedido na própria semana. Quando
@@ -177,31 +207,12 @@ $t \neq w$, o volume é realocado da semana $t$ para a semana $w$.
     na semana $w$.
 \end{itemize}
 
-Para cada semana $w$, sejam $P_w$ e $D_w$ os volumes totais
-de plano e de pedidos pendentes, respectivamente:
-
+Os volumes $P_{jt}$ e $D_{iw}$ são não negativos. O total de pedidos
+pendentes na semana $w$ é dado por
 \begin{equation}
-    P_w = \sum_{j \in J} P_{jw},
-    \qquad
     D_w = \sum_{i \in I} D_{iw}
     \qquad \forall w \in W.
 \end{equation}
-
-O teto semanal $T_w$ e o teto mensal $T_M$ são calculados a partir
-desses volumes:
-
-\begin{align}
-    T_w &= \max\{P_w,D_w\}
-    && \forall w \in W, \\
-    T_M &= \max\left\{
-        \sum_{w \in W} P_w,\;
-        \sum_{w \in W} D_w
-    \right\}.
-\end{align}
-
-O teto mensal é calculado após a soma dos volumes de cada período.
-Assim, uma semana pode ceder saldo para outra mesmo quando a soma
-dos tetos semanais supera o teto mensal.
 
 \subsubsection{Função Objetivo}
 
@@ -241,71 +252,64 @@ aquela que minimiza o deslocamento entre semanas:
 \subsubsection{Restrições}
 
 \begin{itemize}
-    \item \textbf{Saldo disponível na semana de origem.}
-    O volume retirado da combinação $j$ na semana $t$ deve
-    respeitar o saldo disponível nessa linha do plano:
+    \item \textbf{Balanço do plano de vendas.}
+    Cada linha do plano se divide entre o volume alocado aos
+    pedidos do mês e o saldo que permanece na semana de origem.
     \begin{equation}
-        \sum_{i:\,(i,j) \in A}
-        \sum_{w \in W}
-        x_{ijtw}
-        \leq P_{jt}
+        \label{eq:balanco-plano}
+        \sum_{i:\,(i,j) \in A} \sum_{w \in W} x_{ijtw}
+        + R_{jt} = P_{jt}
         \qquad \forall j \in J,\; t \in W.
     \end{equation}
 
-    \item \textbf{Volume pendente na semana de destino.}
-    O volume do plano utilizado para cobrir a combinação $i$
-    na semana $w$ deve respeitar o volume pendente correspondente:
+    \item \textbf{Balanço dos pedidos pendentes.}
+    O volume coberto pelas linhas elegíveis do plano e a demanda
+    incremental somam o volume total do pedido.
     \begin{equation}
-        \sum_{j:\,(i,j) \in A}
-        \sum_{t \in W}
-        x_{ijtw}
-        \leq D_{iw}
+        \label{eq:balanco-pendentes}
+        \sum_{j:\,(i,j) \in A} \sum_{t \in W} x_{ijtw}
+        + U_{iw} = D_{iw}
         \qquad \forall i \in I,\; w \in W.
     \end{equation}
 
-    \item \textbf{Saldo do plano em aberto.}
-    Seja $R_{jt}$ o volume que permanece na combinação $j$ e na
-    semana de origem $t$ após a cobertura dos pendentes:
-    \begin{equation}
-        R_{jt}
-        =
-        P_{jt}
-        -
-        \sum_{i:\,(i,j) \in A}
-        \sum_{w \in W}
-        x_{ijtw}
-        \qquad \forall j \in J,\; t \in W.
-    \end{equation}
-
-    \item \textbf{Composição da demanda logística semanal.}
-    A demanda final $Q_w$ reúne todos os pedidos pendentes previstos
-    para a semana $w$ e o saldo do plano que permanece em aberto
-    nessa semana:
-    \begin{equation}
-        Q_w = D_w + \sum_{j \in J} R_{jw}
-        \qquad \forall w \in W.
-    \end{equation}
-
-    \item \textbf{Teto semanal.}
-    A demanda final de cada semana deve respeitar o maior valor
-    entre o plano e os pendentes daquele período:
-    \begin{equation}
-        Q_w \leq T_w
-        \qquad \forall w \in W.
-    \end{equation}
-
-    \item \textbf{Total mensal.}
-    A redistribuição preserva o saldo total do plano quando este
-    é suficiente para cobrir os pendentes. Quando os pendentes
-    superam o plano no mês, seu volume total determina a demanda
-    logística mensal:
-    \begin{equation}
-        \sum_{w \in W} Q_w = T_M.
-    \end{equation}
-
     \item \textbf{Não negatividade.}
-    \begin{equation}
-        x_{ijtw} \geq 0
-        \qquad \forall (i,j) \in A,\; t,w \in W.
-    \end{equation}
+    \begin{align}
+        x_{ijtw} &\geq 0 && \forall (i,j) \in A,\; t,w \in W, \\
+        R_{jt}   &\geq 0 && \forall j \in J,\; t \in W, \\
+        U_{iw}   &\geq 0 && \forall i \in I,\; w \in W.
+    \end{align}
 \end{itemize}
+
+\subsubsection{Composição da demanda logística}
+
+A demanda logística semanal $Q_w$ reúne todos os pedidos previstos
+para a semana $w$ e o saldo do plano que permanece em aberto nessa
+semana. Como $D_w$ já inclui a parcela incremental, somá-la novamente
+contaria o mesmo volume duas vezes.
+\begin{equation}
+    \label{eq:demanda-semanal}
+    Q_w = D_w + \sum_{j \in J} R_{jw}
+    \qquad \forall w \in W.
+\end{equation}
+
+Sejam $P_M$ o saldo mensal do plano após o abatimento dos faturados
+e $U_M$ o volume incremental do mês.
+\begin{equation}
+    P_M = \sum_{j \in J}\sum_{t \in W} P_{jt},
+    \qquad
+    U_M = \sum_{i \in I}\sum_{w \in W} U_{iw}.
+\end{equation}
+
+Ao somar os balanços \eqref{eq:balanco-plano} e
+\eqref{eq:balanco-pendentes} sobre seus respectivos índices, obtém-se
+o mesmo total alocado em ambos. Eliminando esse total da soma
+semanal em \eqref{eq:demanda-semanal}, resulta a identidade mensal
+\begin{equation}
+    \boxed{Q_M = \sum_{w \in W} Q_w = P_M + U_M.}
+\end{equation}
+
+\textbf{Exemplo.} Para um pedido de 100~t com apenas 80~t de saldo
+elegível em todo o mês, o modelo aloca 80~t e registra as 20~t
+restantes como demanda incremental. Se não houver nenhuma linha
+elegível, as 100~t serão incrementais. Nos dois casos, o pedido
+inteiro permanece na semana prevista.
