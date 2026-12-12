@@ -34,6 +34,11 @@ SKU, o par é classificado no nível~1.
 
 \subsection{Modelo de Otimização: Faturados}
 
+O modelo compara os volumes faturados com o plano do mesmo mês.
+Quando não há correspondência, todo o volume da linha faturada
+constitui acréscimo ao plano. Se o saldo elegível for insuficiente,
+apenas a parcela sem cobertura constitui acréscimo.
+
 \subsubsection{Índices}
 
 \begin{itemize}
@@ -54,16 +59,18 @@ SKU, o par é classificado no nível~1.
     todos os pares elegíveis para abatimento.
 \end{itemize}
 
-
-
 \subsubsection{Variáveis de Decisão}
 
 \begin{itemize}
     \item $x_{ij}$: volume faturado da linha $i$ utilizado para abater
     a linha $j$ do plano de vendas.
+
+    \item $U_i$: acréscimo da linha $i$, ou seja, a parcela já
+    faturada que não consumiu volume do plano.
+
+    \item $R_j$: saldo remanescente da linha $j$ do plano após o
+    abatimento dos faturados.
 \end{itemize}
-
-
 
 \subsubsection{Parâmetros}
 
@@ -73,9 +80,6 @@ SKU, o par é classificado no nível~1.
     \item $P_j$: volume inicialmente previsto na linha $j \in J$
     do plano de vendas.
 \end{itemize}
-
-
-
 
 \subsubsection{Função Objetivo}
 
@@ -95,29 +99,49 @@ seguindo a hierarquia de correspondência:
 \subsubsection{Restrições}
 
 \begin{itemize}
-    \item \textbf{Limite de volume por linha de faturamento.}
-    O volume distribuído entre as linhas elegíveis do plano deve
-    respeitar o total faturado na linha $i$:
+    \item \textbf{Balanço do faturamento.}
+    Cada linha faturada se divide entre o volume abatido do plano
+    e o acréscimo. Se não houver destino elegível, $U_i=F_i$.
     \begin{equation}
-        \sum_{j:\,(i,j) \in \mathcal{A}} x_{ij} \leq F_i
+        \label{eq:faturados-origem}
+        \sum_{j:\,(i,j) \in \mathcal{A}} x_{ij} + U_i = F_i
         \qquad \forall i \in I.
     \end{equation}
 
-    \item \textbf{Limite de abatimento por linha do plano.}
-    O volume total abatido da linha $j$ deve respeitar o volume
-    inicialmente previsto nessa linha:
+    \item \textbf{Balanço do plano de vendas.}
+    Cada linha do plano se divide entre o volume consumido pelo
+    faturamento e o saldo remanescente. Se não houver faturamento
+    elegível, $R_j=P_j$.
     \begin{equation}
-        \sum_{i:\,(i,j) \in \mathcal{A}} x_{ij} \leq P_j
+        \label{eq:faturados-destino}
+        \sum_{i:\,(i,j) \in \mathcal{A}} x_{ij} + R_j = P_j
         \qquad \forall j \in J.
     \end{equation}
 
     \item \textbf{Não negatividade.}
     \begin{equation}
-        x_{ij} \geq 0
-        \qquad \forall (i,j) \in \mathcal{A}.
+        \begin{aligned}
+            x_{ij} &\geq 0 && \forall (i,j) \in \mathcal{A}, \\
+            U_i    &\geq 0 && \forall i \in I, \\
+            R_j    &\geq 0 && \forall j \in J.
+        \end{aligned}
     \end{equation}
 \end{itemize}
 
+\subsubsection{Conferência mensal e saldo para os pendentes}
+
+O total já faturado mais o saldo remanescente corresponde ao plano
+inicial acrescido do faturamento sem cobertura. Essa identidade
+decorre dos balanços \eqref{eq:faturados-origem} e
+\eqref{eq:faturados-destino} para o mesmo mês.
+\begin{equation}
+    \sum_{i\in I} F_i + \sum_{j\in J} R_j
+    = \sum_{j\in J} P_j + \sum_{i\in I} U_i.
+\end{equation}
+
+Somente $R_j$ segue para a etapa de Pendentes. A distribuição semanal
+preserva esse saldo, de modo que $\sum_{t\in W}P_{jt}=R_j$ para cada
+linha $j$. O acréscimo $U_i$ já faz parte do faturamento realizado.
 
 \subsection{Modelo de Otimização: Pendentes}
 
