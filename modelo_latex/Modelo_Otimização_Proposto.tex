@@ -48,7 +48,7 @@ apenas a parcela sem cobertura constitui acréscimo.
     \item $A_k \subseteq I \times J$: pares de pedido e plano $(i,j)$
     com o mesmo \texttt{ano\_mes} cuja primeira correspondência
     ocorre no nível $k$.
-    
+
     \item $\mathcal{A} = \bigcup_{k \in K} \mathcal{A}_k$: conjunto de
     todos os pares elegíveis para abatimento.
 \end{itemize}
@@ -139,7 +139,7 @@ linha $j$. O acréscimo $U_i$ já faz parte do faturamento realizado.
 
 \subsection{Modelo de Otimização: Pendentes}
 
-A otimização considera um mês por vez. Cada pedido permanece na
+A correspondência respeita o mês de referência. Cada pedido permanece na
 semana prevista. Para cobri-lo, o modelo pode utilizar o saldo de
 uma ou mais linhas elegíveis do plano, inclusive de outras semanas
 do mesmo mês, seguindo os quatro níveis de correspondência.
@@ -222,21 +222,32 @@ de prioridade $k$:
     \qquad \forall k \in K.
 \end{equation}
 
-Como critério de desempate, seja $L$ o deslocamento total entre
-semanas, ponderado pelo volume realocado:
-
+Para desempatar, o modelo mede a distância entre a semana de
+origem do plano $t$ e a semana do pedido $w$ pelos índices
+\texttt{periodo\_sk}. Usar plano futuro ($t>w$) antecipa o consumo
+desse saldo. Nesse caso, soma-se uma penalidade fixa por tonelada
+$\delta=0{,}5$ à distância, uma única vez por alocação.
 \begin{equation}
-    L =
-    \sum_{(i,j) \in A}
-    \sum_{t \in W}
-    \sum_{w \in W}
-    |t-w|\,x_{ijtw}.
+    \label{eq:custo-temporal}
+    L=\sum_{(i,j)\in A}\sum_{t,w\in W} c_{tw}\,x_{ijtw},
+    \qquad
+    c_{tw}=\begin{cases}
+        w-t, & t<w,\\
+        0, & t=w,\\
+        t-w+\delta, & t>w.
+    \end{cases}
 \end{equation}
+
+Por exemplo, para cobrir 10~t de um pedido da semana 3, o plano
+da semana 2 custa 10 unidades em $L$, enquanto o da semana 4
+custa 15. O da semana 5 custa 25. Em todos os casos, o pedido
+continua na semana 3. Como $c_{tw}$ é conhecido antes da solução,
+o custo permanece linear.
 
 O objetivo é maximizar a cobertura dos pendentes em ordem
 lexicográfica, seguindo os quatro níveis da hierarquia. Entre
 soluções com a mesma cobertura em todos os níveis, escolhe-se
-aquela que minimiza o deslocamento entre semanas:
+aquela que minimiza o custo de deslocamento da equação~\eqref{eq:custo-temporal}.
 
 \begin{equation}
     \max_{\mathrm{lex}}
@@ -307,3 +318,180 @@ elegível em todo o mês, o modelo aloca 80~t e registra as 20~t
 restantes como demanda incremental. Se não houver nenhuma linha
 elegível, as 100~t serão incrementais. Nos dois casos, o pedido
 inteiro permanece na semana prevista.
+
+\clearpage
+\subsection{Ajuste de cargas do plano em aberto}
+
+Após o tratamento do \textit{backlog}, o modelo distribui o saldo
+livre do plano entre as semanas do mês para formar cargas completas
+com o menor desvio possível em relação à sazonalidade. Os pedidos
+pendentes, inclusive a parcela incremental, e os volumes de FE
+permanecem nas semanas previstas.
+
+Trata-se de um problema de programação linear inteira mista
+(\textit{Mixed-Integer Linear Programming}, MILP). O número de
+cargas é inteiro, a escolha da semana que recebe a sobra é binária
+e os desvios de volume são contínuos.
+
+\subsubsection{Índices}
+
+\begin{itemize}
+    \item $c \in C$: combinação de mês, emissor e SKU normalizado
+    com saldo livre no plano.
+
+    \item $w,u \in W_c$: semanas com saldo livre para a combinação
+    $c$, em ordem cronológica. O índice $u$ percorre as semanas
+    até a semana de referência $w$.
+
+    \item $\ell \in E_{cw}$: linha de demanda da combinação $c$ na
+    semana $w$ com parcela livre acima de $10^{-6}$~t.
+\end{itemize}
+
+\subsubsection{Variáveis de Decisão}
+
+\begin{itemize}
+    \item $n_{cw}$: número inteiro não negativo de cargas completas
+    da combinação $c$ na semana $w$.
+
+    \item $y_{cw}$: variável binária que vale 1 se a semana $w$
+    recebe a sobra mensal da combinação $c$ e 0 caso contrário.
+
+    \item $a_{cw}$: volume adiantado acumulado até a semana $w$
+    em relação ao plano original da combinação $c$.
+
+    \item $b_{cw}$: volume atrasado acumulado até a semana $w$
+    em relação ao mesmo plano.
+\end{itemize}
+
+\subsubsection{Parâmetros}
+
+Seja $q_\ell$ a demanda da linha $\ell$ após o tratamento do
+\textit{backlog}, $R_\ell$ o plano em aberto e $B_\ell$ a parcela
+do \textit{backlog} coberta pelo plano. Na origem, essa parcela
+sai do saldo disponível. O processo cria uma linha de plano no
+período seguinte para recebê-la. Assim, o volume ajustável $p_\ell$
+e o volume fixo $f_\ell$ são
+\begin{equation}
+    p_\ell =
+    \begin{cases}
+        B_\ell, & \text{na cópia do plano},\\
+        \max\{R_\ell-B_\ell,0\}, & \text{nas demais linhas},
+    \end{cases}
+    \qquad f_\ell=q_\ell-p_\ell.
+\end{equation}
+Uma linha só com pedidos pendentes tem $p_\ell=0$. Em uma linha
+mista, o ajuste incide exclusivamente sobre $p_\ell$.
+
+\begin{itemize}
+    \item $\ell_c$: capacidade de uma carga completa, em toneladas.
+    O valor segue a preferência de veículo do
+emissor para o SKU. Na falta dessa informação, usa-se o lote do
+SKU e, na ausência de ambos, 25~t. Em cada fonte, considera-se a
+moda dos valores positivos em toneladas e, em caso de empate,
+o maior valor entre as modas.
+
+    \item $P_{cw}$: volume livre original da semana $w$.
+    \item $S_{cw}$: volume livre acumulado até a semana $w$.
+    \item $T_c$: volume livre total do mês.
+    \item $N_c$: número de cargas completas que o mês comporta.
+    \item $r_c$: sobra mensal, com $0\le r_c<\ell_c$.
+    \item $\varepsilon=0{,}001$: peso adicional atribuído ao atraso.
+\end{itemize}
+
+Os parâmetros de volume e o número de cargas são calculados antes
+da otimização.
+\begin{align}
+    P_{cw}&=\sum_{\ell\in E_{cw}}p_\ell, &
+    S_{cw}&=\sum_{u\in W_c:\,u\le w}P_{cu},\\
+    T_c&=\sum_{w\in W_c}P_{cw}, &
+    N_c&=\left\lfloor T_c/\ell_c\right\rfloor,\qquad
+    r_c=T_c-N_c\ell_c.
+\end{align}
+
+\subsubsection{Função Objetivo}
+
+O modelo minimiza o desvio acumulado em relação à distribuição
+semanal do plano. Seja $Z_1$ a soma dos adiantamentos e atrasos
+e $Z_2$ a soma apenas dos atrasos.
+\begin{equation}
+    Z_1=\sum_{c\in C}\sum_{w\in W_c}(a_{cw}+b_{cw}),
+    \qquad Z_2=\sum_{c\in C}\sum_{w\in W_c}b_{cw}.
+\end{equation}
+
+A função objetivo combina os dois termos em uma única otimização.
+Para soluções com o mesmo valor de $Z_1$, o peso $\varepsilon$
+favorece a de menor atraso acumulado.
+\begin{equation}
+    \min\ \left(Z_1+\varepsilon Z_2\right).
+\end{equation}
+
+\subsubsection{Restrições}
+
+As restrições se aplicam a cada combinação $c\in C$. Como as combinações são independentes, o CBC pode resolvê-las em grupos de 500.
+
+\begin{itemize}
+    \item \textbf{Composição da carga semanal.}
+    O volume ajustado reúne as cargas completas e a eventual sobra.
+    \begin{equation}
+        V_{cw}=\ell_c n_{cw}+r_c y_{cw}
+        \qquad \forall w\in W_c.
+    \end{equation}
+
+    \item \textbf{Alocação das cargas completas.}
+    Todas as cargas completas do mês devem ser distribuídas entre
+    as semanas com saldo livre.
+    \begin{equation}
+        \sum_{w\in W_c}n_{cw}=N_c.
+    \end{equation}
+
+    \item \textbf{Alocação da sobra.}
+    Quando há sobra, uma única semana recebe todo o seu volume.
+    \begin{equation}
+        \sum_{w\in W_c}y_{cw}=
+        \begin{cases}
+            1,&r_c>0,\\
+            0,&r_c=0.
+        \end{cases}
+    \end{equation}
+    Se houver ao menos uma carga completa no mês, a semana que
+    recebe a sobra deve conter uma carga completa.
+    \begin{equation}
+        y_{cw}\le n_{cw}\qquad \forall w\in W_c,\quad N_c>0.
+    \end{equation}
+    Quando $T_c<\ell_c$, todo o volume mensal sai em uma única
+    semana. Em qualquer caso, $\sum_{w\in W_c}V_{cw}=T_c$.
+
+    \item \textbf{Balanço acumulado.}
+    A diferença entre o volume ajustado acumulado e o plano
+    acumulado mede o adiantamento ou o atraso até a semana $w$.
+    \begin{equation}
+        \sum_{u\in W_c:\,u\le w}V_{cu}-S_{cw}=a_{cw}-b_{cw}
+        \qquad \forall w\in W_c.
+    \end{equation}
+    Na última semana $w^*=\max W_c$, o total mensal é preservado
+    e impõe-se $a_{cw^*}=b_{cw^*}=0$.
+
+    \item \textbf{Domínio das variáveis.}
+    Para toda semana $w\in W_c$,
+    \begin{equation}
+        n_{cw}\in\{0,\ldots,N_c\},\quad y_{cw}\in\{0,1\},
+        \quad a_{cw},b_{cw}\ge 0.
+    \end{equation}
+\end{itemize}
+
+\textbf{Composição da demanda ajustada.}
+O rateio preserva a participação de cada linha no plano livre da
+semana. Para $\ell\in E_{cw}$, a demanda final é
+\begin{equation}
+    \boxed{q'_\ell=f_\ell+p_\ell\frac{V_{cw}}{P_{cw}}
+    =q_\ell+p_\ell\left(\frac{V_{cw}}{P_{cw}}-1\right).}
+\end{equation}
+Fora do conjunto ajustável, $q'_\ell=q_\ell$. A soma das variações
+por chave é zero. A conferência deve verificar também que o volume
+pendente de cada semana permanece intacto.
+
+\textbf{Exemplo.} Com lote de 25~t, duas semanas têm 10 e 15~t de
+plano livre. Há ainda 8~t pendentes na primeira semana. Concentrar
+a carga na segunda semana custa $10(1+0{,}001)=10{,}01$, contra
+15 na primeira. A demanda passa de $(18,15)$ para $(8,25)$~t.
+As 8~t pendentes continuam na primeira semana e o mês mantém 33~t.

@@ -17,20 +17,34 @@
 
 \maketitle
 
-O desafio foi estruturado em três etapas.
+O modelo estima a demanda logística semanal dos mercados interno
+(MI) e externo (ME). A pergunta central é quanto ainda será expedido
+em cada semana, considerando o que já foi faturado, os pedidos
+pendentes e a parcela do plano ainda sem pedido.
 
 \begin{enumerate}
-    \item \textbf{Sazonalização semanal da demanda.}
-    Na primeira etapa, foi desenvolvido um modelo de \textit{machine learning} com o algoritmo CatBoost para estimar, para cada combinação de emissor e SKU, a parcela do volume mensal prevista para cada semana. O modelo utilizou o histórico de faturamento para identificar os padrões de compra ao longo do mês e aplicá-los à distribuição semanal do plano de vendas.
+    \item \textbf{Abatimento mensal.} O modelo desconta do plano os
+    volumes faturados no mesmo mês, seguindo a hierarquia de cliente
+    e produto. Apenas o saldo segue para a distribuição semanal.
 
-    \item \textbf{Alocação dos volumes faturados e pendentes.}
-    Na segunda etapa, foi desenvolvido um modelo de programação linear (\textit{Linear Programming}, LP) com o objetivo de maximizar a alocação dos volumes já faturados e dos volumes de pedidos pendentes ao plano de vendas. O resultado dessa alocação serviu de base para a composição da carteira de vendas dos mercados interno (MI) e externo (ME).
+    \item \textbf{Sazonalização.} O CatBoost estima as frações semanais
+    por emissor e SKU com base no histórico de faturamento. Essas
+    frações distribuem o saldo mensal entre as semanas.
 
-    \item \textbf{Previsão da probabilidade de compra.}
-    A terceira etapa, ainda em fase de planejamento, prevê o desenvolvimento de um modelo de classificação para estimar a probabilidade de cada emissor comprar determinado SKU no mês. Essa previsão complementará a sazonalização semanal ao indicar quais itens do plano de vendas têm maior chance de se converter em compras no mês e quais tendem a permanecer em aberto, compondo o \textit{backlog}.
+    \item \textbf{Cobertura dos pendentes.} O modelo identifica quanto
+    do plano cobre cada pedido. A semana do pedido é fixa. O uso
+    de plano de semanas futuras tem custo adicional no desempate.
+
+    \item \textbf{Ajuste de cargas.} Após o tratamento do \textit{backlog},
+    o modelo redistribui apenas o plano livre para formar cargas.
+    Preserva o volume mensal por emissor e SKU e mantém os pedidos
+    pendentes nas respectivas semanas.
 \end{enumerate}
 
-Este documento apresenta a formulação matemática proposta para o modelo de otimização, a qual será implementada em Python por meio da biblioteca PuLP. O problema é formulado como um modelo de Programação Linear (LP) puro, sendo resolvido por algoritmos de otimização linear, como o método Simplex, disponibilizados pelo solver utilizado.
+As duas etapas de cobertura usam programação linear contínua.
+O ajuste de cargas usa programação linear inteira mista, pois decide
+quantas cargas completas formar e em qual semana alocar a sobra.
+A implementação em Python utiliza PuLP e o solver CBC.
 
 \clearpage
 \section{Modelo de Otimização Proposto}

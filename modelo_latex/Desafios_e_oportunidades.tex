@@ -18,12 +18,17 @@ implementação e validação de cada proposta.
     \midrule
     Desempate dos Faturados considerando Pendentes
     & Alto & \prioridademedia{Média} & Alta \\
-    Penalização assimétrica do deslocamento ($L$)
+    Calibração de $\delta$ com dados históricos
     & Médio & \prioridademedia{Média} & Média \\
-    Integração dos dois modelos em uma única LP
-    & \parbox[t]{6.5em}{Alto} & \prioridadealta{Muito Alta} & Claude Code \\
+    Integração de faturados e pendentes em um modelo linear
+    & Alto & \prioridadealta{Muito alta} & A avaliar \\
     \bottomrule
 \end{tabularx}
 \endgroup
 \end{center}
 
+
+Para avaliar a penalidade, compare $\delta=0$ e $\delta=0{,}5$
+nos mesmos meses. Confira a cobertura por nível e meça quantas
+toneladas usam saldo de semanas futuras. Avalie separadamente
+o efeito do ajuste de cargas sobre o plano livre.
