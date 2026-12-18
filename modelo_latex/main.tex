@@ -41,10 +41,10 @@ pendentes e a parcela do plano ainda sem pedido.
     pendentes nas respectivas semanas.
 \end{enumerate}
 
-As duas etapas de cobertura usam programação linear contínua.
-O ajuste de cargas usa programação linear inteira mista, pois decide
-quantas cargas completas formar e em qual semana alocar a sobra.
-A implementação em Python utiliza PuLP e o solver CBC.
+O abatimento e a cobertura dos pendentes usam programação linear
+contínua com PuLP e CBC. No ajuste de cargas, um algoritmo exato
+escolhe os volumes acumulados que melhor preservam a sazonalidade
+entre as semanas com plano livre.
 
 \clearpage
 \section{Modelo de Otimização Proposto}
